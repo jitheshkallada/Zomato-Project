@@ -1,14 +1,12 @@
-
 name: Node.js Deploy Workflow
 
 on:
   push:
-    branches: ["main"]
+    branches:
+      - master
   workflow_dispatch:
 
 jobs:
-
-  # JOB 1: Build and Test
   build:
     name: Build and Test
     runs-on: ubuntu-latest
@@ -20,7 +18,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: npm
 
       - name: Display Versions
@@ -35,18 +33,17 @@ jobs:
         run: npm run build
 
       - name: Run Unit Tests
-        run: npm test
-
-      - name: Print Build Success
-        run: echo "Node.js application build completed successfully!"
+        env:
+          CI: true
+        run: npm test -- --watchAll=false
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
           name: nodejs-build
-          path: dist/
+          path: build/
+          if-no-files-found: error
 
-  # JOB 2: Deployment
   deploy:
     name: Deploy Application
     runs-on: ubuntu-latest
@@ -57,25 +54,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: nodejs-build
-          path: dist/
+          path: build/
 
       - name: Verify Deployment Package
         run: |
           echo "Checking deployment package..."
-          ls -la dist/
-
-      - name: Deploy Application
-        run: |
-          echo "Starting Node.js application deployment..."
-          echo "Copying application build files..."
-          echo "Configuring application environment..."
-          echo "Deployment completed successfully!"
-
-      - name: Verify Deployment
-        run: |
-          echo "================================"
-          echo "APPLICATION DEPLOYMENT SUCCESS"
-          echo "================================"
-          echo "Application: Node.js"
-          echo "Environment: Development"
-          echo "Status: SUCCESS"
+          ls -la build/
+          test -f build/index.html
